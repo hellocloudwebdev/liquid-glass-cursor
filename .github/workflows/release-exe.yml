@@ -1,0 +1,40 @@
+name: Build & Release Windows EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile standalone Setup & Uninstall EXEs
+        shell: cmd
+        run: |
+          mkdir dist
+          set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          "%CSC%" /nologo /target:winexe /optimize+ /out:"dist\AppleLiquidGlassArrow-Setup.exe" /resource:"assets\Arrow.cur",Arrow.cur /reference:System.Windows.Forms.dll installer\Setup.cs
+          "%CSC%" /nologo /target:winexe /optimize+ /out:"dist\AppleLiquidGlassArrow-Uninstall.exe" /reference:System.Windows.Forms.dll installer\Uninstall.cs
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppleLiquidGlassArrow-EXE
+          path: dist/*.exe
+
+      - name: Create GitHub Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/AppleLiquidGlassArrow-Setup.exe
+            dist/AppleLiquidGlassArrow-Uninstall.exe
+            assets/Arrow.cur
